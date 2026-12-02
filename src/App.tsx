@@ -22,7 +22,8 @@ import { ReceiptPreview } from './components/ReceiptPreview';
 import { ReceiptForm } from './components/ReceiptForm';
 import { ReceiptHistoryModal } from './components/ReceiptHistoryModal';
 import { WhatsAppShareModal } from './components/WhatsAppShareModal';
-import { receiptApi } from './utils/receiptApi';
+import { normalizeReceiptRecord, receiptApi } from './utils/receiptApi';
+import { sanitizeSheetDate } from './utils/numberToWords';
 import {
   History,
   Lock,
@@ -129,7 +130,6 @@ export default function App() {
   // 4. Transaction State
   const [transaction, setTransaction] = useState<TransactionDetails>(() => ({
     receiptNo: getNextReceiptNo([]),
-    date: new Date().toISOString().split('T')[0],
     amount: 0,
     mode: '',
     txnId: '',
@@ -137,10 +137,14 @@ export default function App() {
     selectedDaan: [],
     anudanType: savedDraft?.transaction.anudanType || 'ସାମୟିକ',
     customSeva: '',
-    sevaDate: '',
     showUpiQr: false,
     signatory: savedDraft?.transaction.signatory || (savedDraft?.org?.signatory ?? DEFAULT_ORG_DETAILS.signatory),
     ...savedDraft?.transaction,
+    date: sanitizeSheetDate(
+      savedDraft?.transaction.date || new Date().toISOString().split('T')[0],
+      'iso'
+    ),
+    sevaDate: sanitizeSheetDate(savedDraft?.transaction.sevaDate || '', 'display'),
     anudanPurpose: savedDraft?.transaction.anudanPurpose || ''
   }));
 
@@ -148,7 +152,7 @@ export default function App() {
   const [records, setRecords] = useState<ReceiptRecord[]>(() => {
     try {
       const saved = localStorage.getItem('sansad_receipt_records');
-      return saved ? JSON.parse(saved) : [];
+      return saved ? (JSON.parse(saved) as ReceiptRecord[]).map(normalizeReceiptRecord) : [];
     } catch {
       return [];
     }
@@ -335,12 +339,13 @@ export default function App() {
   };
 
   const applyRecordToForm = (record: ReceiptRecord) => {
-    const signatory = record.signatory || record.transaction.signatory || org.signatory;
-    setDonor({ ...record.donor });
+    const normalized = normalizeReceiptRecord(record);
+    const signatory = normalized.signatory || normalized.transaction.signatory || org.signatory;
+    setDonor({ ...normalized.donor });
     setTransaction({
-      ...record.transaction,
+      ...normalized.transaction,
       signatory,
-      receiptNo: record.receiptNo
+      receiptNo: normalized.receiptNo
     });
     setOrg((prev) => ({
       ...prev,

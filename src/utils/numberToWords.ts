@@ -349,6 +349,37 @@ export function formatINR(val: number): string {
   }).format(val || 0);
 }
 
+const MONTH_MAP: Record<string, string> = {
+  Jan: '01',
+  Feb: '02',
+  Mar: '03',
+  Apr: '04',
+  May: '05',
+  Jun: '06',
+  Jul: '07',
+  Aug: '08',
+  Sep: '09',
+  Oct: '10',
+  Nov: '11',
+  Dec: '12'
+};
+
+const JS_DATE_STRING_REGEX =
+  /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2})\s+(\d{4})\s+\d{2}:\d{2}:\d{2}\s+GMT[+-]\d{4}(?:\s+\([^)]*\))?$/;
+
+export function sanitizeSheetDate(value: string, format: 'display' | 'iso' = 'display'): string {
+  if (!value) return '';
+  const trimmed = String(value).trim();
+  const match = trimmed.match(JS_DATE_STRING_REGEX);
+  if (!match) return value;
+
+  const [, monthName, day, year] = match;
+  if (format === 'iso') {
+    return `${year}-${MONTH_MAP[monthName]}-${day.padStart(2, '0')}`;
+  }
+  return `${Number(day)} ${monthName}`;
+}
+
 export function formatIndianDate(dateStr: string): string {
   if (!dateStr) return '';
   try {
