@@ -1,6 +1,21 @@
 import { ReceiptRecord } from '../types/receipt';
+import { sanitizeSheetDate } from './numberToWords';
 
 export const RECEIPT_OUTBOX_STORAGE_KEY = 'sansad_receipt_outbox';
+
+export const normalizeReceiptRecord = (record: ReceiptRecord): ReceiptRecord => {
+  const cleanDate = sanitizeSheetDate(record.date || record.transaction?.date || '', 'iso');
+  const cleanSevaDate = sanitizeSheetDate(record.transaction?.sevaDate || '', 'display');
+  return {
+    ...record,
+    date: cleanDate,
+    transaction: {
+      ...record.transaction,
+      date: cleanDate,
+      sevaDate: cleanSevaDate
+    }
+  };
+};
 
 const GOOGLE_SHEETS_URL =
   import.meta.env.VITE_GOOGLE_SHEETS_WEB_APP_URL ||
@@ -44,7 +59,7 @@ const request = async (payload?: object): Promise<GoogleSheetsResponse> => {
 const readOutbox = (): ReceiptRecord[] => {
   try {
     const saved = localStorage.getItem(RECEIPT_OUTBOX_STORAGE_KEY);
-    return saved ? JSON.parse(saved) : [];
+    return saved ? (JSON.parse(saved) as ReceiptRecord[]).map(normalizeReceiptRecord) : [];
   } catch {
     return [];
   }
@@ -73,7 +88,7 @@ export const receiptApi = {
     }
     return readOutbox().length;
   },
-  list: async () => (await request()).records || [],
+  list: async () => ((await request()).records || []).map(normalizeReceiptRecord),
   save: async (record: ReceiptRecord) => {
     await request({ action: 'save', record });
   },

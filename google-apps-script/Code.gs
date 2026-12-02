@@ -77,10 +77,18 @@ function jsonResponse_(body) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+function formatSheetDate_(value, pattern) {
+  if (!value) return '';
+  if (Object.prototype.toString.call(value) === '[object Date]' && !isNaN(value.getTime())) {
+    return Utilities.formatDate(value, Session.getScriptTimeZone(), pattern);
+  }
+  return String(value);
+}
+
 function valuesToRecord_(row) {
   const amount = Number(row[13]) || 0;
   const receiptNo = String(row[1] || '');
-  const date = String(row[2] || '');
+  const date = formatSheetDate_(row[2], 'yyyy-MM-dd');
   const signatory = row[22] || 'sunil';
 
   return {
@@ -110,7 +118,7 @@ function valuesToRecord_(row) {
       anudanType: row[24] || '',
       anudanPurpose: String(row[18] || ''),
       customSeva: String(row[19] || ''),
-      sevaDate: String(row[20] || ''),
+      sevaDate: formatSheetDate_(row[20], 'd MMM'),
       showUpiQr: row[21] === true || String(row[21]).toLowerCase() === 'true',
       signatory: signatory
     },
@@ -179,11 +187,11 @@ function doPost(event) {
     if (payload.action === 'save' && payload.record) {
       const values = rowToValues_(payload.record);
       const existingIndex = rows.findIndex((row) => String(row[0]) === String(payload.record.id));
-      if (existingIndex >= 0) {
-        sheet.getRange(existingIndex + 2, 1, 1, HEADERS.length).setValues([values]);
-      } else {
-        sheet.appendRow(values);
-      }
+      const targetRow = existingIndex >= 0 ? existingIndex + 2 : sheet.getLastRow() + 1;
+      // Store Date and Seva Date as plain text so Sheets preserves the exact string entered.
+      sheet.getRange(targetRow, 3).setNumberFormat('@');
+      sheet.getRange(targetRow, 21).setNumberFormat('@');
+      sheet.getRange(targetRow, 1, 1, HEADERS.length).setValues([values]);
       return jsonResponse_({ message: 'OK' });
     }
 
