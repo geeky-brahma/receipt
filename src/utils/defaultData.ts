@@ -50,6 +50,30 @@ export const calculateAnudanAmount = (
   );
 };
 
+export const inferAnudanType = (
+  selectedAnudan: string[],
+  amount: number,
+  explicitType?: AnudanType | ''
+): AnudanType | '' => {
+  if (explicitType === 'ସାମୟିକ' || explicitType === 'ସ୍ଥାୟୀ') {
+    return explicitType;
+  }
+  if (!selectedAnudan || selectedAnudan.length === 0) {
+    return '';
+  }
+  const samayikaTotal = calculateAnudanAmount(selectedAnudan, 'ସାମୟିକ');
+  const stahiTotal = calculateAnudanAmount(selectedAnudan, 'ସ୍ଥାୟୀ');
+  if (samayikaTotal === 0 && stahiTotal === 0) {
+    return '';
+  }
+  if (amount <= 0) {
+    return 'ସାମୟିକ';
+  }
+  return Math.abs(amount - stahiTotal) < Math.abs(amount - samayikaTotal)
+    ? 'ସ୍ଥାୟୀ'
+    : 'ସାମୟିକ';
+};
+
 export const DAAN_OPTIONS = [
   'ଆଶ୍ରମ ଚାନ୍ଦା',
   'ମହୋତ୍ସବ ଖର୍ଚ୍ଚ',
