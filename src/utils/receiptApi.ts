@@ -1,4 +1,5 @@
 import { ReceiptRecord } from '../types/receipt';
+import { inferAnudanType } from './defaultData';
 import { sanitizeSheetDate } from './numberToWords';
 
 export const RECEIPT_OUTBOX_STORAGE_KEY = 'sansad_receipt_outbox';
@@ -6,13 +7,21 @@ export const RECEIPT_OUTBOX_STORAGE_KEY = 'sansad_receipt_outbox';
 export const normalizeReceiptRecord = (record: ReceiptRecord): ReceiptRecord => {
   const cleanDate = sanitizeSheetDate(record.date || record.transaction?.date || '', 'iso');
   const cleanSevaDate = sanitizeSheetDate(record.transaction?.sevaDate || '', 'display');
+  const selectedAnudan = record.transaction?.selectedAnudan || [];
+  const amount = Number(record.transaction?.amount ?? record.totalAmount) || 0;
+  const resolvedAnudanType = inferAnudanType(
+    selectedAnudan,
+    amount,
+    record.transaction?.anudanType
+  );
   return {
     ...record,
     date: cleanDate,
     transaction: {
       ...record.transaction,
       date: cleanDate,
-      sevaDate: cleanSevaDate
+      sevaDate: cleanSevaDate,
+      anudanType: resolvedAnudanType
     }
   };
 };
